@@ -1,17 +1,15 @@
-# Product Requirements Document (PRD) — [Nama Aplikasi]
+# Product Requirements Document (PRD) — SteamGo
 
 | Informasi | Detail |
 | :--- | :--- |
-| **Proyek** | Sistem Informasi Jasa Setrika Uap |
+| **Proyek** | SteamGo — Sistem Informasi Jasa Setrika Uap |
 | **Penyusun** | Muhammad Fakhir Andito (124250078) |
 | **Mata Kuliah** | Rancang Kebutuhan Perangkat Lunak (RKPL) |
-| **Versi** | 1.0 |
-
----
+| **Versi** | 1.1 |
 
 ## 1. Ringkasan Produk & Latar Belakang
 
-**[Nama Aplikasi]** adalah sistem informasi operasional untuk usaha jasa setrika uap skala mikro-kecil (volume rata-rata 10–15 pesanan per minggu, jam operasional 10.00–19.00 WIB, dengan layanan antar-jemput).
+**SteamGo** adalah sistem informasi operasional untuk usaha jasa setrika uap skala mikro-kecil (volume rata-rata 10–15 pesanan per minggu, jam operasional 10.00–19.00 WIB, dengan layanan antar-jemput).
 
 ### Permasalahan Saat Ini (As-Is)
 
@@ -32,8 +30,6 @@
 | Ketepatan waktu pengantaran | ~70% | >= 95% |
 | Jumlah pengiriman per trip kurir | 1–2 pesanan/trip | >= 3 pesanan/trip |
 
----
-
 ## 2. Batasan Sistem (System Boundaries)
 
 - **Platform Utama:** Aplikasi mobile (Android >= 8.0 Oreo, iOS >= 13) untuk Pelanggan dan Kurir; dashboard web untuk Pemilik/Admin guna pengelolaan pesanan dan analisis laporan.
@@ -42,18 +38,14 @@
 - **Ketersediaan 24/7 vs Jam Operasional:** Server aplikasi aktif 24 jam (uptime >= 99%) agar pelanggan dapat melihat status atau melakukan reservasi, namun slot penjemputan/pengantaran hanya valid pada jam operasional 10.00–19.00 WIB.
 - **Di Luar Cakupan (Out of Scope v1.0):** Pembelian/manajemen stok bahan baku (gas LPG, air murni, pewangi), pembayaran tunai di tempat (COD), serta pembedaan tarif per jenis kain.
 
----
-
 ## 3. Aktor & Hak Akses (Multi-Role)
 
 | Aktor | Jenis | Platform | Tanggung Jawab Utama |
 | :--- | :--- | :--- | :--- |
-| **Pelanggan** | Primer | Mobile | Membuat pesanan mandiri, memilih/mengubah jadwal, memantau status real-time, menerima E-Invoice, dan membayar secara digital. |
-| **Pemilik / Admin** | Primer | Web / Mobile | Memperbarui status penyetrikaan, menginput berat pakaian (kg), mengelola tarif dasar per kg, dan memantau dashboard laporan harian. |
-| **Kurir** | Primer | Mobile | Melihat daftar tugas & rute teroptimasi, mengubah status ke `DALAM_PERJALANAN`, memindai QR/ID tas pakaian, dan mengonfirmasi pengantaran selesai. |
+| **Pelanggan** | Primer | Mobile | Login ke akun pelanggan, membuat pesanan mandiri, memilih/mengubah jadwal, memantau status real-time, menerima E-Invoice, dan membayar secara digital. |
+| **Pemilik / Admin** | Primer | Web / Mobile | Login ke dashboard admin, mengelola antrean penyetrikaan, menimbang & menerbitkan E-Invoice, mengelola tarif dasar per kg, dan memantau laporan serta arsip tutup buku harian. |
+| **Kurir** | Primer | Mobile | Login ke akun kurir, melihat daftar tugas & rute teroptimasi, mengubah status ke `DALAM_PERJALANAN`, memindai QR/ID tas pakaian, dan mengonfirmasi pengantaran selesai. |
 | **Payment Gateway** | Sekunder | API Eksternal | Memproses transaksi non-tunai (Transfer Bank, QRIS, e-Wallet) dan mengirimkan callback validasi pembayaran (Lunas / Gagal). |
-
----
 
 ## 4. Alur Proses Utama & Siklus Status
 
@@ -74,9 +66,14 @@
 - **`StatusKurir`:** `TERSEDIA`, `DALAM_PERJALANAN`
 - **`MetodePembayaran`:** `TRANSFER_BANK`, `QRIS`, `E_WALLET`
 
----
-
 ## 5. Kebutuhan Fungsional (Functional Requirements)
+
+### 0. Autentikasi & Akses Multi-Role (Pendukung NFR-04)
+
+| Kode | Kebutuhan Fungsional | Relasi / Catatan |
+| :--- | :--- | :--- |
+| **FR-00** | Menyediakan halaman **Login** (input No. HP/Email dan Password, validasi kredensial tidak boleh kosong/salah) serta **Logout** untuk mengarahkan pengguna ke antarmuka sesuai perannya (Pelanggan, Kurir, atau Pemilik/Admin). | Mendukung NFR-04 (*Multi-Role Access Control*) |
+| **FR-00B** | Menyediakan opsi **Demo Role Switcher** (pindah peran cepat antara Pelanggan, Kurir, dan Pemilik/Admin) pada prototipe untuk memudahkan pengujian alur *end-to-end* tanpa memutus sesi demonstrasi. | Khusus kebutuhan prototipe & demo EAS Tugas 2/3 |
 
 ### A. Pemesanan & Penjadwalan Mandiri (UC-01)
 
@@ -130,9 +127,43 @@
 | **FR-18** | Merekam seluruh transaksi lunas dan menjalankan tutup buku otomatis setiap pukul 23:59 WIB (membuat laporan bernilai 0 jika tidak ada transaksi). | EV-08, BR-5.1 |
 | **FR-19** | Menyediakan dashboard laporan keuangan dan statistik pesanan harian bagi Pemilik tanpa hitung manual. | Akses khusus role Pemilik/Admin |
 
----
+## 6. Arsitektur Menu & Aksesibilitas Navigasi (Semua Menu Aktif)
 
-## 6. Aturan Bisnis (Business Rules)
+Seluruh item menu navigasi, *badge* informasi yang dapat diklik, dan tombol aksi cepat (*quick action*) pada setiap peran wajib terhubung ke halaman, panel, atau modal fungsional—tidak boleh ada menu statis atau tautan mati (*dead link*).
+
+### A. Portal Login & Manajemen Sesi
+| Menu / Komponen | Fungsi & Halaman Tujuan |
+| :--- | :--- |
+| **Halaman Login** | Form No. HP/Email + Password (`FR-00`), pesan validasi error, serta tombol masuk sesuai peran. |
+| **Role Switcher & Logout** | Pengalih peran cepat (`FR-00B`) dan tombol keluar sesi ke halaman Login. |
+
+### B. Menu Pelanggan (Mobile App)
+| Menu / Komponen | Referensi | Halaman / Aksi Tujuan yang Wajib Dapat Diakses |
+| :--- | :--- | :--- |
+| **Beranda & Ringkasan Status** | FR-1, FR-8 | Status pesanan aktif real-time dan tombol cepat buat pesanan. |
+| **Buat Pesanan Baru** | UC-01, FR-1–FR-3 | Formulir pilih slot jemput/antar (validasi 10.00–19.00 WIB) dan konfirmasi pesanan. |
+| **Riwayat & Ubah Jadwal** | FR-20, BR-1.2 | Daftar pesanan, detail status, dan modal/halaman ubah jadwal (terkunci jika kurir `DALAM_PERJALANAN`). |
+| **E-Invoice & Pembayaran** | UC-05, FR-14–FR-15 | Detail tagihan (`beratKg * tarifPerKg`), pilihan `TRANSFER_BANK` / `QRIS` / `E_WALLET`, serta simulasi status bayar. |
+| **Notifikasi** | FR-8, FR-22, FR-13 | Daftar notifikasi perubahan status (`DIJEMPUT`, `DIPROSES`, `E-Invoice`, `SIAP_DIANTAR`). |
+
+### C. Menu Kurir (Mobile App)
+| Menu / Komponen | Referensi | Halaman / Aksi Tujuan yang Wajib Dapat Diakses |
+| :--- | :--- | :--- |
+| **Daftar Tugas & Rute Jemput** | UC-02, FR-5, FR-6 | Daftar penjemputan terurut berdasarkan rute optimal + tombol ubah status `DALAM_PERJALANAN`. |
+| **Scan QR / Input ID Tas** | FR-7, BR-1.3 | Antarmuka pemindai QR atau input manual kode tas dengan validasi sukses/ditolak. |
+| **Rute Pengantaran** | FR-16, BR-4.1 | Daftar & peta rute antar khusus pesanan berstatus `SIAP_DIANTAR` (pesanan belum lunas tertahan). |
+| **Konfirmasi Selesai Antar** | FR-17, EV-07 | Tombol penyelesaian pengantaran untuk mengubah status menjadi `SELESAI`. |
+
+### D. Menu Pemilik / Admin (Web Dashboard — Mengacu Layout UI SteamGo)
+| Menu / Tombol Aksi | Referensi | Halaman / Modal Tujuan yang Wajib Dapat Diakses |
+| :--- | :--- | :--- |
+| **Dashboard & Laporan** | FR-19, UC-06 | Ringkasan KPI hari ini, daftar pesanan aktif (filter `SEMUA`, `DIJEMPUT`, `DIPROSES`), grafik pendapatan 7 hari, dan riwayat tutup buku. |
+| **Antrean Penyetrikaan** | UC-03, FR-9, FR-22 | Halaman kelola antrean pesanan `DIJEMPUT` -> `DIPROSES` (tombol `MULAI SETRIKA` yang memicu notifikasi `FR-22`). |
+| **Timbang & E-Invoice** *(sidebar, tombol header `Timbang & Terbitkan Tagihan`, & tombol kartu `TIMBANG & TAGIH`)* | UC-04, FR-10–FR-13 | Halaman/modal input berat pakaian (kg) dengan validasi `> 0`, pratinjau kalkulasi otomatis `berat * tarifPerKg`, dan penerbitan E-Invoice (status berubah ke `MENUNGGU_PEMBAYARAN`). |
+| **Kelola Tarif Dasar** *(sidebar & badge header `TARIF: RP 5.000 / KG`)* | FR-21, CLS-05 | Halaman/modal pengaturan tarif dasar per kg (ubah nilai tarif aktif, tanggal berlaku, dan riwayat perubahan tarif). |
+| **Arsip Tutup Buku** | UC-06, FR-18, BR-5.1 | Halaman riwayat laporan tutup buku harian pukul 23:59 WIB (termasuk laporan bernilai Rp 0 pada hari tanpa transaksi) beserta detail transaksi lunas per tanggal. |
+
+## 7. Aturan Bisnis (Business Rules)
 
 | Kode | Area | Aturan Bisnis |
 | :--- | :--- | :--- |
@@ -144,24 +175,20 @@
 | **BR-4.1** | Pembayaran | Status pesanan tidak dapat menjadi `SIAP_DIANTAR` dan rute antar tidak tampil di aplikasi kurir sebelum pembayaran tervalidasi `LUNAS` oleh Payment Gateway. |
 | **BR-5.1** | Pelaporan | Seluruh transaksi lunas harian wajib ditutup (Tutup Buku) otomatis tepat pukul 23:59 WIB. |
 
----
-
-## 7. Kebutuhan Non-Fungsional (NFR)
+## 8. Kebutuhan Non-Fungsional (NFR)
 
 | Kode | Aspek | Spesifikasi |
 | :--- | :--- | :--- |
 | **NFR-01** | Usability | Alur pemesanan pelanggan baru maksimal 3 langkah (pilih jadwal/layanan, alamat, konfirmasi). |
 | **NFR-02** | Performance | Waktu respons muat halaman, kalkulasi harga, dan peta rute <= 3 detik pada koneksi 4G standar. |
 | **NFR-03** | Security | Enkripsi data pribadi pelanggan (nama, nomor HP, alamat) menggunakan protokol HTTPS/SSL. |
-| **NFR-04** | Access Control | Pembatasan fitur berbasis peran (Pelanggan tidak dapat melihat laporan; Kurir tidak dapat mengubah tarif/berat). |
+| **NFR-04** | Access Control | Pembatasan fitur berbasis peran melalui mekanisme Login (Pelanggan tidak dapat melihat laporan; Kurir tidak dapat mengubah tarif/berat). |
 | **NFR-05** | Availability | Uptime aplikasi dan database minimal 99% (aktif 24 jam). |
 | **NFR-06** | Compatibility | Kompatibel minimal pada Android 8.0 (Oreo) dan iOS 13 ke atas. |
 | **NFR-07** | Reliability | Auto-backup data laporan keuangan harian minimal 1 kali sehari pukul 23:59 WIB. |
 | **NFR-08** | Localization | Antarmuka, pesan error, notifikasi, dan timestamp menggunakan Bahasa Indonesia serta zona waktu WIB. |
 
----
-
-## 8. Entitas & Model Data Inti (Ringkasan CLS-01 s.d. CLS-10)
+## 9. Entitas & Model Data Inti (Ringkasan CLS-01 s.d. CLS-10)
 
 | ID Kelas | Nama Kelas | Atribut Utama | Operasi Utama |
 | :--- | :--- | :--- | :--- |
@@ -176,14 +203,12 @@
 | **CLS-09** | `Notifikasi` | `idNotifikasi`, `jenis`, `pesan`, `waktuKirim` | `kirim()` |
 | **CLS-10** | `PemilikAdmin` | `idAdmin`, `nama`, `noHp` | `lihatLaporan()` |
 
----
-
-## 9. Kriteria Penerimaan & Cakupan Pengujian (Acuan EAS Tugas 2)
+## 10. Kriteria Penerimaan & Cakupan Pengujian (Acuan EAS Tugas 2)
 
 Prototipe UI wajib diverifikasi terhadap 5 dimensi pengujian (*Requirement Alignment*, *UI Component Correctness*, *Interaction & Navigation Flow*, *Business Process & Rules*, dan *System Response & Output*) dengan cakupan skenario minimal:
 
-- **Positive / Happy Path:** Pemesanan valid dalam jam operasional -> Scan QR valid (TC-03) -> Input berat 3,5 kg x Rp 5.000 = Rp 17.500 (TC-04) -> Pembayaran sukses -> Pengantaran selesai -> Laporan harian terbentuk (TC-06).
-- **Negative Testing:** Pemesanan di luar jam 10.00–19.00 WIB ditolak (TC-01); ubah jadwal saat kurir `DALAM_PERJALANAN` dikunci (TC-02); pembayaran gagal mempertahankan status `MENUNGGU_PEMBAYARAN`.
+- **Positive / Happy Path:** Login sesuai peran (`FR-00`) -> Pemesanan valid dalam jam operasional -> Scan QR valid (TC-03) -> Input berat 3,5 kg x Rp 5.000 = Rp 17.500 (TC-04) -> Pembayaran sukses -> Pengantaran selesai -> Laporan harian terbentuk (TC-06).
+- **Negative Testing:** Login dengan kredensial salah/kosong ditolak; pemesanan di luar jam 10.00–19.00 WIB ditolak (TC-01); ubah jadwal saat kurir `DALAM_PERJALANAN` dikunci (TC-02); pembayaran gagal mempertahankan status `MENUNGGU_PEMBAYARAN`.
 - **Input Validation:** Input berat kosong/negatif/0 pada form timbang menampilkan pesan error; scan QR/ID tidak valid ditolak dan status tetap `MENUNGGU_PENJEMPUTAN`.
 - **Alternative Flow:** Pemilihan slot jadwal penuh meminta pilih slot lain; hari tanpa transaksi tetap menghasilkan laporan harian bernilai nol pada pukul 23:59 WIB.
-- **System Response & Output:** Rute pengantaran tertahan di aplikasi kurir sebelum status `LUNAS` (TC-05); E-Invoice dan notifikasi perubahan status tampil sesuai urutan `StatusPesanan`.
+- **System Response & Output:** Seluruh menu navigasi (Login, menu Pelanggan, menu Kurir, serta 5 menu & tombol cepat Pemilik/Admin) dapat dibuka dan berfungsi; rute pengantaran tertahan di aplikasi kurir sebelum status `LUNAS` (TC-05); E-Invoice dan notifikasi perubahan status tampil sesuai urutan `StatusPesanan`.
