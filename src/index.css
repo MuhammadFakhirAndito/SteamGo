@@ -1,0 +1,73 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #C1A673;
+  --color-primary-text: #7A602E;
+  --color-on-primary: #23201E;
+  --color-surface: #FAF7F2;
+  --color-surface-alt: #FFFFFF;
+  --color-surface-muted: #F2EFEA;
+  --color-surface-tonal: #F0EAE1;
+  --color-on-surface: #23201E;
+  --color-on-surface-strong: #4A4542;
+  --color-on-surface-variant: #6B645C;
+  --color-border-sand: #EBE3D5;
+  --color-destructive: #8C4A4A;
+
+  --font-display: "Raleway", Georgia, serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--color-surface);
+    color: var(--color-on-surface);
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    font-weight: 400;
+  }
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.65);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow: 0 12px 40px rgba(209, 200, 188, 0.4);
+}
+
+.glass-chrome {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(28px);
+  -webkit-backdrop-filter: blur(28px);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 0 16px 40px rgba(209, 200, 188, 0.4);
+}
+
+.btn-primary-gold {
+  background-color: #C1A673;
+  color: #23201E;
+  box-shadow: 0 8px 20px rgba(193, 166, 115, 0.35);
+  transition: transform 150ms ease, box-shadow 150ms ease, filter 150ms ease;
+}
+
+.btn-primary-gold:hover {
+  filter: brightness(0.97);
+  box-shadow: 0 10px 24px rgba(193, 166, 115, 0.45);
+}
+
+.btn-primary-gold:active {
+  transform: scale(0.985);
+}
+
+.eyebrow {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
