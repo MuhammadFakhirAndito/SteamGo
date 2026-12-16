@@ -86,7 +86,7 @@ export default function LoginPortal() {
         <div className="lg:col-span-7 space-y-5">
           <div>
             <p className="eyebrow text-[#7A602E] mb-2">
-              STEAMGO • SISTEM INFORMASI JASA SETRIKA UAP (V1.1)
+              STEAMGO • SISTEM INFORMASI JASA SETRIKA UAP (V1.2)
             </p>
             <h1 className="text-3xl sm:text-4xl tracking-wide text-[#23201E]">
               Selamat Datang

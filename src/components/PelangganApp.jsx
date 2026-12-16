@@ -24,9 +24,10 @@ export default function PelangganApp() {
   const [tab, setTab] = useState('home'); // home | create | track | invoice | notifs | profile
   const [selectedOrderId, setSelectedOrderId] = useState(orders[0]?.idPesanan || 'SG-041');
 
-  // Create order 3-step state (NFR-01)
+  // Create order 3-step state (NFR-01, DEF-003: separate slotJemput & slotAntar)
   const [step, setStep] = useState(1);
   const [slotId, setSlotId] = useState('SLOT-2');
+  const [slotAntarId, setSlotAntarId] = useState('SLOT-4');
   const [alamatJemput, setAlamatJemput] = useState('Jl. Kaliurang KM 6,5 No. 18, Sleman');
   const [alamatAntar, setAlamatAntar] = useState('Jl. Kaliurang KM 6,5 No. 18, Sleman');
   const [catatan, setCatatan] = useState('Titip di pos satpam depan blok B');
@@ -65,6 +66,7 @@ export default function PelangganApp() {
   const handleConfirmOrder = (testOutsideHours = false) => {
     const res = createOrder({
       slotId,
+      slotAntarId,
       testOutsideHours,
       alamatJemput,
       alamatAntar,
@@ -301,46 +303,87 @@ export default function PelangganApp() {
 
               {step === 1 && (
                 <div className="glass-card rounded-[36px] p-5 space-y-4">
-                  <div className="flex items-center justify-between">
-                    <p className="eyebrow text-[#6B645C]">SLOT • KAMIS, 10 DES</p>
-                    <span className="eyebrow text-[#7A602E]">10–19 WIB</span>
+                  {/* DEF-003: Separate slotJemput & slotAntar */}
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <p className="eyebrow text-[#6B645C]">SLOT PENJEMPUTAN (SLOTJEMPUT)</p>
+                      <span className="eyebrow text-[#7A602E]">10–19 WIB</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      {slots.slice(0, 2).map((s) => {
+                        const full = s.terisi >= s.kuota;
+                        const active = slotId === s.id;
+                        return (
+                          <button
+                            key={s.id}
+                            type="button"
+                            onClick={() => {
+                              if (full) {
+                                setCreateFeedback({
+                                  type: 'error',
+                                  text: `Alternative Flow: Slot ${s.label} sudah penuh (${s.terisi}/${s.kuota}). Silakan pilih slot lain.`,
+                                });
+                              } else {
+                                setCreateFeedback(null);
+                                setSlotId(s.id);
+                              }
+                            }}
+                            className={`min-h-[42px] px-3 rounded-full text-[11px] uppercase tracking-[0.1em] font-bold transition-all cursor-pointer ${
+                              full
+                                ? 'bg-[#F2EFEA] text-[#6B645C] opacity-60'
+                                : active
+                                ? 'bg-[#C1A673] text-[#23201E] shadow-[0_4px_12px_rgba(193,166,115,0.3)]'
+                                : 'bg-[#F0EAE1] text-[#4A4542] hover:bg-[#EBE3D5]'
+                            }`}
+                          >
+                            {full ? `${s.label.replace(' WIB', '')} (PENUH)` : s.label}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2.5">
-                    {slots.map((s) => {
-                      const full = s.terisi >= s.kuota;
-                      const active = slotId === s.id;
-                      return (
-                        <button
-                          key={s.id}
-                          type="button"
-                          onClick={() => {
-                            if (full) {
-                              setCreateFeedback({
-                                type: 'error',
-                                text: `Alternative Flow: Slot ${s.label} sudah penuh (${s.terisi}/${s.kuota}). Silakan pilih slot lain yang tersedia.`,
-                              });
-                            } else {
-                              setCreateFeedback(null);
-                              setSlotId(s.id);
-                            }
-                          }}
-                          className={`min-h-[44px] px-3 rounded-full text-[11px] uppercase tracking-[0.1em] font-bold transition-all cursor-pointer ${
-                            full
-                              ? 'bg-[#F2EFEA] text-[#6B645C] opacity-60'
-                              : active
-                              ? 'bg-[#C1A673] text-[#23201E] shadow-[0_4px_12px_rgba(193,166,115,0.3)]'
-                              : 'bg-[#F0EAE1] text-[#4A4542] hover:bg-[#EBE3D5]'
-                          }`}
-                        >
-                          {full ? `${s.label.replace(' WIB', '')} (PENUH)` : s.label}
-                        </button>
-                      );
-                    })}
+                  <div className="space-y-2.5 border-t border-[#EBE3D5] pt-3.5">
+                    <div className="flex items-center justify-between">
+                      <p className="eyebrow text-[#6B645C]">SLOT PENGANTARAN (SLOTANTAR)</p>
+                      <span className="eyebrow text-[#7A602E]">10–19 WIB</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      {slots.slice(2, 4).map((s) => {
+                        const full = s.terisi >= s.kuota;
+                        const active = slotAntarId === s.id;
+                        return (
+                          <button
+                            key={s.id}
+                            type="button"
+                            onClick={() => {
+                              if (full) {
+                                setCreateFeedback({
+                                  type: 'error',
+                                  text: `Alternative Flow: Slot pengantaran ${s.label} sudah penuh (${s.terisi}/${s.kuota}). Silakan pilih slot lain.`,
+                                });
+                              } else {
+                                setCreateFeedback(null);
+                                setSlotAntarId(s.id);
+                              }
+                            }}
+                            className={`min-h-[42px] px-3 rounded-full text-[11px] uppercase tracking-[0.1em] font-bold transition-all cursor-pointer ${
+                              full
+                                ? 'bg-[#F2EFEA] text-[#6B645C] opacity-60'
+                                : active
+                                ? 'bg-[#C1A673] text-[#23201E] shadow-[0_4px_12px_rgba(193,166,115,0.3)]'
+                                : 'bg-[#F0EAE1] text-[#4A4542] hover:bg-[#EBE3D5]'
+                            }`}
+                          >
+                            {full ? `${s.label.replace(' WIB', '')} (PENUH)` : s.label}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
 
                   <p className="text-xs text-[#6B645C] leading-relaxed">
-                    Pemesanan hanya valid pada jam operasional 10.00–19.00 WIB (BR-1.1).
+                    Slot jemput &amp; antar dipisah (FR-2 / DEF-003). Pemesanan di luar 10.00–19.00 WIB otomatis ditolak (BR-1.1).
                   </p>
 
                   <div className="flex flex-col gap-2.5 pt-1">
@@ -356,7 +399,7 @@ export default function PelangganApp() {
                       onClick={() => handleConfirmOrder(true)}
                       className="w-full h-12 rounded-full bg-white border border-[#EBE3D5] text-[11px] uppercase tracking-[0.14em] font-bold text-[#8C4A4A] hover:bg-[#8C4A4A]/5 cursor-pointer"
                     >
-                      Uji Pesan Pukul 19.30 WIB (TC-01 / BR-1.1)
+                      Uji Pesan Pukul 19.30 WIB (TC-02 / BR-1.1)
                     </button>
                   </div>
                 </div>
@@ -428,6 +471,12 @@ export default function PelangganApp() {
                         <span className="text-[#6B645C]">Slot Jemput</span>
                         <span className="font-medium text-[#23201E]">
                           {slots.find((s) => s.id === slotId)?.label}
+                        </span>
+                      </div>
+                      <div className="flex justify-between gap-2">
+                        <span className="text-[#6B645C]">Slot Antar</span>
+                        <span className="font-medium text-[#23201E]">
+                          {slots.find((s) => s.id === slotAntarId)?.label}
                         </span>
                       </div>
                       <div className="flex justify-between gap-2">
@@ -627,15 +676,28 @@ export default function PelangganApp() {
                 </p>
               </div>
 
-              {activeOrder.noInvoice && (
+              {/* DEF-004: Disabled during BARU..DIPROSES, enabled from MENUNGGU_PEMBAYARAN */}
+              <div className="space-y-1.5">
+                {!activeOrder.noInvoice && (
+                  <p className="text-[11px] text-[#6B645C] text-center">
+                    DEF-004: Aktif otomatis saat status MENUNGGU_PEMBAYARAN.
+                  </p>
+                )}
                 <button
                   type="button"
-                  onClick={() => openInvoice(activeOrder.idPesanan)}
-                  className="w-full h-14 rounded-full btn-primary-gold text-sm font-medium cursor-pointer"
+                  disabled={!activeOrder.noInvoice}
+                  onClick={() => activeOrder.noInvoice && openInvoice(activeOrder.idPesanan)}
+                  className={`w-full h-14 rounded-full text-sm font-medium transition-all ${
+                    activeOrder.noInvoice
+                      ? 'btn-primary-gold cursor-pointer'
+                      : 'bg-[#F2EFEA] border border-[#EBE3D5] text-[#6B645C] opacity-80 cursor-not-allowed'
+                  }`}
                 >
-                  Buka E-Invoice #{activeOrder.noInvoice} →
+                  {activeOrder.noInvoice
+                    ? `Buka E-Invoice #${activeOrder.noInvoice} →`
+                    : 'Buka E-Invoice (Terkunci • Belum Terbit)'}
                 </button>
-              )}
+              </div>
             </>
           )}
 

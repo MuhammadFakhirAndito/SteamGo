@@ -36,6 +36,12 @@ export default function KurirApp() {
     pickupOrders.find((o) => o.idPesanan === activeOrderId) || pickupOrders[0];
   const deliverTarget =
     deliveryOrders.find((o) => o.idPesanan === activeOrderId) || deliveryOrders[0];
+  const isQrValid =
+    !!scanTarget &&
+    ['', undefined].indexOf(qrInput?.trim()) === -1 &&
+    (qrInput.trim().toUpperCase() === scanTarget.kodeQR ||
+      qrInput.trim().toUpperCase() === scanTarget.idPesanan);
+  const isQrErrorState = !!scanTarget && qrInput.trim().length > 0 && !isQrValid;
 
   const openScan = (order) => {
     setActiveOrderId(order?.idPesanan || null);
@@ -264,21 +270,51 @@ export default function KurirApp() {
                       className="w-full h-full object-cover"
                     />
                     <div className="absolute inset-0 bg-gradient-to-b from-[#23201E]/20 to-[#23201E]/65 flex flex-col items-center justify-center p-4">
-                      <div className="size-36 rounded-[28px] border-2 border-[#C1A673] relative flex items-center justify-center">
-                        <div className="w-28 h-0.5 bg-[#C1A673] shadow-[0_0_12px_#C1A673]" />
+                      <div
+                        className={`size-36 rounded-[28px] border-2 relative flex items-center justify-center transition-colors ${
+                          isQrErrorState ? 'border-[#8C4A4A]' : 'border-[#C1A673]'
+                        }`}
+                      >
+                        <div
+                          className={`w-28 h-0.5 ${
+                            isQrErrorState
+                              ? 'bg-[#8C4A4A] shadow-[0_0_12px_#8C4A4A]'
+                              : 'bg-[#C1A673] shadow-[0_0_12px_#C1A673]'
+                          }`}
+                        />
                       </div>
-                      <span className="mt-3 px-4 py-1.5 rounded-full bg-[#23201E]/75 backdrop-blur-md border border-white/30 text-white text-[11px] uppercase tracking-[0.14em] font-bold">
-                        TARGET QR: {scanTarget.kodeQR}
+                      <span
+                        className={`mt-3 px-4 py-1.5 rounded-full backdrop-blur-md border text-white text-[11px] uppercase tracking-[0.14em] font-bold ${
+                          isQrErrorState
+                            ? 'bg-[#8C4A4A]/90 border-[#8C4A4A]'
+                            : 'bg-[#23201E]/75 border-white/30'
+                        }`}
+                      >
+                        {isQrErrorState
+                          ? `QR TIDAK COCOK: ${qrInput.trim().toUpperCase()}`
+                          : `TARGET QR: ${scanTarget.kodeQR}`}
                       </span>
                     </div>
                   </div>
 
-                  {/* Verification Card */}
-                  <div className="glass-card rounded-[36px] p-5 space-y-3.5">
+                  {/* Verification Card (DEF-001: dual visual state Valid vs Error) */}
+                  <div
+                    className={`glass-card rounded-[36px] p-5 space-y-3.5 ${
+                      isQrErrorState ? 'border-[#8C4A4A]/60' : ''
+                    }`}
+                  >
                     <div className="flex items-center justify-between">
-                      <p className="eyebrow text-[#6B645C]">VERIFIKASI TAS (TC-03)</p>
-                      <span className="px-2.5 py-1 rounded-full bg-[#C1A673]/15 text-[#7A602E] text-[11px] font-bold">
-                        BR-1.3
+                      <p className="eyebrow text-[#6B645C]">VERIFIKASI TAS (TC-04)</p>
+                      <span
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                          isQrErrorState
+                            ? 'bg-[#8C4A4A]/15 text-[#8C4A4A]'
+                            : isQrValid
+                            ? 'bg-[#C1A673]/15 text-[#7A602E]'
+                            : 'bg-[#F0EAE1] text-[#6B645C]'
+                        }`}
+                      >
+                        {isQrErrorState ? 'QR / ID TIDAK VALID' : isQrValid ? 'QR VALID' : 'BR-1.3'}
                       </span>
                     </div>
                     <h2 className="text-xl text-[#23201E]">
@@ -293,40 +329,70 @@ export default function KurirApp() {
                       <input
                         type="text"
                         value={qrInput}
-                        onChange={(e) => setQrInput(e.target.value)}
+                        onChange={(e) => {
+                          setQrInput(e.target.value);
+                          setFeedback(null);
+                        }}
                         placeholder={scanTarget.kodeQR}
-                        className="w-full mt-1 rounded-2xl bg-[#FAF7F2] border border-[#EBE3D5] px-4 py-3 text-sm font-medium text-[#23201E] focus:outline-none focus:border-[#C1A673]"
+                        className={`w-full mt-1 rounded-2xl bg-[#FAF7F2] border px-4 py-3 text-sm font-medium focus:outline-none ${
+                          isQrErrorState
+                            ? 'border-[#8C4A4A] text-[#8C4A4A]'
+                            : 'border-[#EBE3D5] text-[#23201E] focus:border-[#C1A673]'
+                        }`}
                       />
                     </label>
 
-                    {feedback && (
+                    {(feedback || isQrErrorState) && (
                       <div
                         role="alert"
                         className={`rounded-2xl p-3 text-xs leading-relaxed ${
-                          feedback.type === 'error'
+                          isQrErrorState || feedback?.type === 'error'
                             ? 'bg-[#8C4A4A]/10 text-[#8C4A4A] border border-[#8C4A4A]/30'
                             : 'bg-[#C1A673]/15 text-[#7A602E]'
                         }`}
                       >
-                        {feedback.text}
+                        {feedback?.text ||
+                          `DEF-001 / BR-1.3: Kode "${qrInput.trim()}" tidak cocok dengan #${scanTarget.idPesanan}. Tombol konfirmasi dinonaktifkan & status tetap MENUNGGU_PENJEMPUTAN.`}
                       </div>
                     )}
 
                     <div className="space-y-2 pt-1">
                       <button
                         type="button"
+                        disabled={!isQrValid}
                         onClick={() => handleVerifyQR()}
-                        className="w-full h-14 rounded-full btn-primary-gold text-sm font-medium cursor-pointer"
+                        className={`w-full h-14 rounded-full text-sm font-medium transition-all ${
+                          isQrValid
+                            ? 'btn-primary-gold cursor-pointer'
+                            : 'bg-[#F2EFEA] border border-[#EBE3D5] text-[#6B645C] opacity-80 cursor-not-allowed'
+                        }`}
                       >
-                        Konfirmasi Dijemput (DIJEMPUT)
+                        {isQrValid
+                          ? 'Konfirmasi Dijemput (DIJEMPUT)'
+                          : 'Konfirmasi Dijemput (Dinonaktifkan • DEF-001)'}
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => handleVerifyQR('QR-SALAH-999')}
-                        className="w-full h-11 rounded-full bg-white border border-[#EBE3D5] text-[11px] uppercase tracking-[0.14em] font-bold text-[#8C4A4A] cursor-pointer"
-                      >
-                        Uji QR Tidak Valid (BR-1.3)
-                      </button>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setQrInput('QR-SALAH-999');
+                            handleVerifyQR('QR-SALAH-999');
+                          }}
+                          className="h-11 rounded-full bg-white border border-[#EBE3D5] text-[11px] uppercase tracking-[0.12em] font-bold text-[#8C4A4A] cursor-pointer"
+                        >
+                          Uji QR Salah (DEF-001)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setQrInput(scanTarget.kodeQR);
+                            setFeedback(null);
+                          }}
+                          className="h-11 rounded-full bg-[#F0EAE1] text-[11px] uppercase tracking-[0.12em] font-bold text-[#4A4542] cursor-pointer"
+                        >
+                          Isi QR Valid
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </>

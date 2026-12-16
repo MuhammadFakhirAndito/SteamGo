@@ -485,11 +485,30 @@ export default function AdminDashboard() {
                       ))}
                     </div>
 
-                    {/* Weight Input Box */}
-                    <label className="block rounded-[28px] bg-[#FAF7F2] border-[1.5px] border-[#C1A673]/60 p-5">
-                      <span className="eyebrow text-[#6B645C]">
-                        INPUT BERAT BERSIH PAKAIAN (KG) • VALIDASI &gt; 0
-                      </span>
+                    {/* Weight Input Box (DEF-002: inline red border + error state when empty or <= 0) */}
+                    <label
+                      className={`block rounded-[28px] bg-[#FAF7F2] border-[1.5px] p-5 transition-colors ${
+                        !validWeight ? 'border-[#8C4A4A]' : 'border-[#C1A673]/60'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={`eyebrow ${
+                            !validWeight ? 'text-[#8C4A4A]' : 'text-[#6B645C]'
+                          }`}
+                        >
+                          INPUT BERAT BERSIH PAKAIAN (KG) • VALIDASI &gt; 0
+                        </span>
+                        <span
+                          className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                            !validWeight
+                              ? 'bg-[#8C4A4A]/15 text-[#8C4A4A]'
+                              : 'bg-[#C1A673]/15 text-[#7A602E]'
+                          }`}
+                        >
+                          {!validWeight ? 'TIDAK VALID (<= 0)' : 'VALID (> 0 KG)'}
+                        </span>
+                      </div>
                       <div className="flex items-baseline gap-2 mt-2">
                         <input
                           type="number"
@@ -499,22 +518,25 @@ export default function AdminDashboard() {
                             setWeightInput(e.target.value);
                             setWeighFeedback(null);
                           }}
-                          className="w-36 bg-transparent font-[Raleway] text-4xl text-[#23201E] focus:outline-none"
+                          className={`w-36 bg-transparent font-[Raleway] text-4xl focus:outline-none ${
+                            !validWeight ? 'text-[#8C4A4A]' : 'text-[#23201E]'
+                          }`}
                         />
                         <span className="font-[Raleway] text-xl text-[#6B645C]">kg</span>
                       </div>
                     </label>
 
-                    {weighFeedback && (
+                    {(!validWeight || weighFeedback) && (
                       <div
                         role="alert"
                         className={`rounded-2xl p-3.5 text-xs leading-relaxed ${
-                          weighFeedback.type === 'error'
+                          !validWeight || weighFeedback?.type === 'error'
                             ? 'bg-[#8C4A4A]/10 text-[#8C4A4A] border border-[#8C4A4A]/30'
                             : 'bg-[#C1A673]/15 text-[#7A602E]'
                         }`}
                       >
-                        {weighFeedback.text}
+                        {weighFeedback?.text ||
+                          'Error FR-10 (DEF-002): Berat pakaian tidak boleh kosong, 0, atau angka negatif. Tombol Terbitkan E-Invoice dinonaktifkan hingga berat valid > 0 kg.'}
                       </div>
                     )}
 
@@ -549,10 +571,17 @@ export default function AdminDashboard() {
                     <div className="flex flex-col sm:flex-row gap-3">
                       <button
                         type="button"
+                        disabled={!validWeight}
                         onClick={() => handlePublishInvoice()}
-                        className="flex-1 h-14 px-6 rounded-full btn-primary-gold text-sm font-medium cursor-pointer"
+                        className={`flex-1 h-14 px-6 rounded-full text-sm font-medium transition-all ${
+                          validWeight
+                            ? 'btn-primary-gold cursor-pointer'
+                            : 'bg-[#F2EFEA] border border-[#EBE3D5] text-[#6B645C] opacity-80 cursor-not-allowed'
+                        }`}
                       >
-                        Terbitkan E-Invoice → MENUNGGU_PEMBAYARAN
+                        {validWeight
+                          ? 'Terbitkan E-Invoice → MENUNGGU_PEMBAYARAN'
+                          : 'Terbitkan E-Invoice (Dinonaktifkan • DEF-002)'}
                       </button>
                       <button
                         type="button"
@@ -562,7 +591,7 @@ export default function AdminDashboard() {
                         }}
                         className="h-14 px-5 rounded-full bg-white border border-[#EBE3D5] text-[11px] uppercase tracking-[0.14em] font-bold text-[#8C4A4A] cursor-pointer"
                       >
-                        Uji 0 kg (FR-10)
+                        Uji 0 kg (DEF-002)
                       </button>
                     </div>
                   </>

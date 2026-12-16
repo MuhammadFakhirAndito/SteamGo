@@ -4,7 +4,7 @@ Dokumentasi **PRD**, **Design System**, dan **prototipe frontend interaktif** un
 
 - **Penyusun:** Muhammad Fakhir Andito (`124250078`)
 - **Mata Kuliah:** Rancang Kebutuhan Perangkat Lunak (RKPL)
-- **Versi PRD:** `1.1`
+- **Versi PRD:** `1.2` (Tersinkronisasi 20 Layar Figma & Evaluasi EAS Tugas 2)
 
 ---
 
@@ -19,8 +19,8 @@ Seluruh peran berbagi *state* reaktif secara *real-time* melalui `SteamGoContext
 
 ### 2. Pelanggan — Mobile View (`UC-01`, `UC-05`)
 - **Beranda:** Ringkasan tarif aktif, jam operasional (`10.00–19.00 WIB`), estimasi layanan (`<= 5 jam`), dan progres status pesanan aktif.
-- **Buat Pesanan Baru (Maks. 3 Langkah — `NFR-01`):** Pilih slot jadwal (`BR-1.1`, termasuk penanganan slot penuh), input alamat jemput/antar, dan konfirmasi tarif flat tanpa *surcharge* jenis kain (`BR-2.1`).
-- **Lacak Pesanan & Ubah Jadwal (`FR-20`):** *Timeline* 8 tahap `StatusPesanan` (`BARU` → `SELESAI`) dan fitur ubah jadwal yang otomatis terkunci jika kurir berstatus `DALAM_PERJALANAN` (`BR-1.2`).
+- **Buat Pesanan Baru (Maks. 3 Langkah — `NFR-01`):** Pemilih **Slot Penjemputan (`slotJemput`)** dan **Slot Pengantaran (`slotAntar`)** terpisah (`BR-1.1`, `DEF-003`, termasuk penanganan slot penuh), input alamat jemput/antar, dan konfirmasi tarif flat tanpa *surcharge* jenis kain (`BR-2.1`).
+- **Lacak Pesanan & Ubah Jadwal (`FR-20`):** *Timeline* 8 tahap `StatusPesanan` (`BARU` → `SELESAI`), tombol ubah jadwal terkunci otomatis saat kurir `DALAM_PERJALANAN` (`BR-1.2`), serta tombol E-Invoice berstatus *disabled* sebelum `MENUNGGU_PEMBAYARAN` (`DEF-004`).
 - **E-Invoice & Pembayaran Digital (`FR-14`, `FR-15`):** Pilihan `QRIS`, `Transfer Bank`, dan `e-Wallet` (*pass-through*, non-tunai) beserta simulasi gagal bayar (`BR-4.1`).
 - **Notifikasi Status (`FR-8`, `FR-13`, `FR-22`):** Pembaruan otomatis saat pakaian dijemput, diproses, tagihan terbit, hingga siap diantar.
 
@@ -53,7 +53,7 @@ Seluruh 5 menu sidebar dan tombol aksi cepat aktif:
 
 ```text
 SteamGo/
-├── PRD.md                     # Product Requirements Document (Versi 1.1)
+├── PRD.md                     # Product Requirements Document (Versi 1.2)
 ├── DESIGN.md                  # Design System Warm Sand Glassmorphic
 ├── index.html                 # Entry HTML & Google Fonts (Raleway, DM Sans)
 ├── package.json               # Dependensi & skrip Vite

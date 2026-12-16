@@ -49,6 +49,8 @@ const INITIAL_ORDERS = [
     alamatAntar: 'Jl. Kaliurang KM 6,5 No. 18, Sleman',
     slotId: 'SLOT-2',
     slotLabel: '13.00–15.00 WIB',
+    slotAntarId: 'SLOT-4',
+    slotAntarLabel: '17.00–19.00 WIB',
     catatan: 'Titip di pos satpam depan blok B',
     beratKg: null,
     tarifPerKg: 5000,
@@ -69,6 +71,8 @@ const INITIAL_ORDERS = [
     alamatAntar: 'Jl. Palagan Tentara Pelajar No. 22, Sleman',
     slotId: 'SLOT-2',
     slotLabel: '13.00–15.00 WIB',
+    slotAntarId: 'SLOT-4',
+    slotAntarLabel: '17.00–19.00 WIB',
     catatan: 'Pakaian kemeja kerja',
     beratKg: null,
     tarifPerKg: 5000,
@@ -164,39 +168,48 @@ const INITIAL_ORDERS = [
 
 const INITIAL_NOTIFS = [
   {
-    id: 'NTF-4',
-    tag: 'SIAP_DIANTAR • EV-06',
-    title: 'Pesanan #SG-040 Siap Diantar',
-    body: 'Pembayaran Rp 17.500 via QRIS tervalidasi LUNAS. Pesanan masuk rute pengantaran kurir.',
-    time: '13.40 WIB',
-    orderId: 'SG-040',
+    id: 'NTF-5',
+    tag: 'E-INVOICE • FR-13',
+    title: 'Tagihan #INV-039 Menunggu Pembayaran',
+    body: 'Berat 4,0 kg × Rp 5.000 = Rp 20.000 (MENUNGGU_PEMBAYARAN). Selesaikan pembayaran agar rute antar dibuka.',
+    time: '15.10 WIB',
+    orderId: 'SG-039',
     highlight: true,
   },
   {
-    id: 'NTF-3',
-    tag: 'E-INVOICE TERBIT • FR-13',
-    title: 'Tagihan #INV-039 Menunggu Pembayaran',
-    body: 'Berat 4,0 kg × Rp 5.000 = Rp 20.000. Selesaikan pembayaran agar rute antar dibuka.',
-    time: '13.10 WIB',
-    orderId: 'SG-039',
-    highlight: false,
-  },
-  {
-    id: 'NTF-2',
+    id: 'NTF-4',
     tag: 'DIPROSES • FR-22',
     title: 'Pesanan #SG-043 Sedang Disetrika Uap',
     body: 'Pakaian telah masuk tahap penyetrikaan standar tanpa biaya tambahan jenis kain (BR-2.1).',
-    time: '12.25 WIB',
+    time: '14.15 WIB',
     orderId: 'SG-043',
     highlight: false,
   },
   {
-    id: 'NTF-1',
-    tag: 'DIJEMPUT • FR-8',
+    id: 'NTF-3',
+    tag: 'DIJEMPUT • EV-03',
     title: 'Tas QR-SG-042 Telah Dijemput Kurir',
     body: 'Kurir Dimas Pratama memverifikasi tas pakaian Anda menuju gerai SteamGo.',
-    time: '11.50 WIB',
+    time: '13.45 WIB',
     orderId: 'SG-042',
+    highlight: false,
+  },
+  {
+    id: 'NTF-2',
+    tag: 'SIAP_DIANTAR • EV-06',
+    title: 'Pesanan #SG-040 Lunas & Siap Diantar',
+    body: 'Pembayaran Rp 17.500 via QRIS tervalidasi LUNAS. Pesanan masuk rute pengantaran kurir.',
+    time: '13.40 WIB',
+    orderId: 'SG-040',
+    highlight: false,
+  },
+  {
+    id: 'NTF-1',
+    tag: 'SELESAI • EV-07',
+    title: 'Pesanan #SG-038 Selesai Diantar',
+    body: 'Pakaian telah diterima pelanggan. Terima kasih telah menggunakan SteamGo.',
+    time: 'Kemarin',
+    orderId: 'SG-038',
     highlight: false,
   },
 ];
@@ -303,8 +316,8 @@ export function SteamGoProvider({ children }) {
     setRole(null);
   };
 
-  // UC-01, FR-1..FR-4, BR-1.1
-  const createOrder = ({ slotId, testOutsideHours, alamatJemput, alamatAntar, catatan }) => {
+  // UC-01, FR-1..FR-4, BR-1.1, DEF-003 (separate slotJemput & slotAntar)
+  const createOrder = ({ slotId, slotAntarId, testOutsideHours, alamatJemput, alamatAntar, catatan }) => {
     if (testOutsideHours) {
       return {
         ok: false,
@@ -313,15 +326,23 @@ export function SteamGoProvider({ children }) {
           'Pemesanan pukul 19.30 WIB ditolak (BR-1.1). Layanan antar-jemput SteamGo hanya beroperasi pada rentang 10.00–19.00 WIB.',
       };
     }
-    const slot = slots.find((s) => s.id === slotId);
-    if (!slot) {
-      return { ok: false, message: 'Pilih slot penjemputan terlebih dahulu.' };
+    const slotJemput = slots.find((s) => s.id === slotId);
+    const slotAntar = slots.find((s) => s.id === (slotAntarId || 'SLOT-4'));
+    if (!slotJemput || !slotAntar) {
+      return { ok: false, message: 'Pilih slot penjemputan dan pengantaran terlebih dahulu.' };
     }
-    if (slot.terisi >= slot.kuota) {
+    if (slotJemput.terisi >= slotJemput.kuota) {
       return {
         ok: false,
         code: 'ALTERNATIVE_FLOW',
-        message: `Slot ${slot.label} sudah penuh (${slot.terisi}/${slot.kuota}). Silakan pilih slot lain yang tersedia.`,
+        message: `Slot penjemputan ${slotJemput.label} sudah penuh (${slotJemput.terisi}/${slotJemput.kuota}). Silakan pilih slot lain.`,
+      };
+    }
+    if (slotAntar.terisi >= slotAntar.kuota) {
+      return {
+        ok: false,
+        code: 'ALTERNATIVE_FLOW',
+        message: `Slot pengantaran ${slotAntar.label} sudah penuh (${slotAntar.terisi}/${slotAntar.kuota}). Silakan pilih slot lain.`,
       };
     }
     if (!alamatJemput?.trim()) {
@@ -337,8 +358,10 @@ export function SteamGoProvider({ children }) {
       noHp: '0812-9876-5432',
       alamatJemput: alamatJemput.trim(),
       alamatAntar: (alamatAntar || alamatJemput).trim(),
-      slotId: slot.id,
-      slotLabel: slot.label,
+      slotId: slotJemput.id,
+      slotLabel: slotJemput.label,
+      slotAntarId: slotAntar.id,
+      slotAntarLabel: slotAntar.label,
       catatan: catatan?.trim() || '',
       beratKg: null,
       tarifPerKg: activeRate.tarifPerKg,
@@ -353,12 +376,12 @@ export function SteamGoProvider({ children }) {
 
     setOrders((prev) => [newOrder, ...prev]);
     setSlots((prev) =>
-      prev.map((s) => (s.id === slot.id ? { ...s, terisi: s.terisi + 1 } : s))
+      prev.map((s) => (s.id === slotJemput.id ? { ...s, terisi: s.terisi + 1 } : s))
     );
     pushNotif(
       'EV-01 • PESANAN BARU',
       `Pesanan #${idPesanan} Terkonfirmasi`,
-      `Slot ${slot.label}. Tugas penjemputan otomatis dikirim ke Kurir ${kurir.nama} (FR-4).`,
+      `Jemput ${slotJemput.label} • Antar ${slotAntar.label}. Tugas dikirim ke Kurir ${kurir.nama} (FR-4).`,
       idPesanan
     );
     return { ok: true, order: newOrder };
